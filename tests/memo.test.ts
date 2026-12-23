@@ -54,3 +54,14 @@ describe("memo checker", () => {
     }
   });
 });
+
+describe("numbers given to the AI", () => {
+  it("pass the checker when written exactly as shown", async () => {
+    const { showFact } = await import("@/lib/memo");
+    for (const l of all)
+      for (const f of buildFacts(l, A).filter((x) => x.unit !== "ratio")) {
+        const text = `The figure is ${showFact(f).replace("−", "a loss of ")}.`;
+        expect(checkClaim({ text, citations: [{ field: f.key, value: f.value }] }, buildFacts(l, A)).problem, `${l.id} ${text}`).toBeUndefined();
+      }
+  });
+});

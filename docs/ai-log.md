@@ -5,7 +5,7 @@ DRAFT. Read it, correct it and put it in your own words before you submit.
 ## Tools
 
 - Claude: planning, checking hosting options, writing code and tests, and testing the app in a browser
-- Claude API: writes the deal memo inside the app (keep this line only if you added an API key)
+- Gemini API (gemini-3.1-flash-lite): writes the summary inside the app
 - TO FILL IN: any other tools
 
 ## Who did what
@@ -25,12 +25,13 @@ DRAFT. Read it, correct it and put it in your own words before you submit.
 | $0 repairs showed "Can't judge" in the comparison | Reviewed the edge cases | Now says "No repairs listed" |
 | The first design was correct but looked plain, and was full of investor jargon | I rejected it: Maya isn't technical | Redesigned with house drawings, a deal map, a money bar and everyday words |
 | The second design used cartoon houses | I rejected it: it didn't look like something to trust with real money | Removed the drawings, kept the easy-to-read parts, and used an investment-report style |
+| Gemini wrote $58520 with no comma on the live site | Read the first real AI summary after deploying | Gave the AI the exact way to write each number |
 
 TO FILL IN: other mistakes you caught yourself.
 
 ## How the work was checked
 
 - One deal worked out by hand and compared with the app
-- 23 automated tests, including wrong memo claims that must be blocked
+- 24 automated tests, including wrong memo claims that must be blocked
 - A browser run covering the shortlist, corrections, a restart, a second visitor and phone sizes
-- The AI memo was first tested with a stand-in server. TO FILL IN: result with the real API
+- The AI summary was first tested with a stand-in server, then with real Gemini on the live site

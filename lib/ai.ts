@@ -1,9 +1,11 @@
 import "server-only";
-import { memoSchema, type Claim, type Fact } from "./memo";
+import { memoSchema, showFact, type Claim, type Fact } from "./memo";
 
 /** Uses whichever key is set. Gemini wins if both are. */
 const useGemini = () => Boolean(process.env.GEMINI_API_KEY);
 export const hasAi = () => useGemini() || Boolean(process.env.ANTHROPIC_API_KEY);
+/** Change this when the instructions change, so old saved summaries aren't reused. */
+export const PROMPT_VERSION = 2;
 export const modelName = () =>
   useGemini() ? process.env.GEMINI_MODEL || "gemini-3.1-flash-lite" : process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 
@@ -41,7 +43,8 @@ Use only the facts given. Never calculate a new number.
 Write 4 or 5 claims, one or two plain sentences each. Cover the flip, the rental, the biggest risk, and what to check first.
 Say which strategy looks better and why, if both can be judged. If one can't be judged, leave it out.
 Every claim must cite at least one fact: put its key in "field" and copy its value exactly.
-Every number you write must come from a fact that the same claim cites. Round normally.
+Every number you write must come from a fact that the same claim cites. In the sentence, write it exactly as shown in "write_as".
+The return from fixing and selling is one-time. The return from renting is per year. If you compare them, say so.
 If a profit is negative, call it a loss.
 Don't mention the neighborhood, schools, crime, the market or the seller. There is no data on them.`;
 
@@ -80,7 +83,7 @@ async function askClaude(prompt: string): Promise<string> {
 }
 
 export async function writeMemo(facts: Fact[]): Promise<Claim[]> {
-  const prompt = JSON.stringify(facts.map(({ key, label, value, unit }) => ({ key, label, value: Math.round(value * 100) / 100, unit })));
+  const prompt = JSON.stringify(facts.map(({ key, label, value, unit }) => ({ key, label, value: Math.round(value * 100) / 100, unit, write_as: showFact({ key, label, value, unit, source: "" }) })));
   const text = await (useGemini() ? askGemini(prompt) : askClaude(prompt));
   return memoSchema.parse(JSON.parse(text)).claims;
 }
