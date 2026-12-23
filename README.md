@@ -23,7 +23,7 @@ Without `DATABASE_URL`, the app keeps its data in a local folder called `.local-
 1. Push this folder to a GitHub repo and import that repo in Vercel.
 2. In the Vercel project, open Storage and add Neon Postgres. That sets `DATABASE_URL`.
 3. Redeploy. The app creates its tables and loads the listings on the first visit.
-4. Optional: add `ANTHROPIC_API_KEY` in Settings, Environment Variables, then redeploy. Without it, memos are built from fixed rules.
+4. Optional: add `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) in Settings, Environment Variables, then redeploy. Without it, memos are built from fixed rules.
 
 ## The math
 

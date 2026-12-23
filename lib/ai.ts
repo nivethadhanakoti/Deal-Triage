@@ -1,8 +1,11 @@
 import "server-only";
 import { memoSchema, type Claim, type Fact } from "./memo";
 
-export const MODEL = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
-export const hasAi = () => Boolean(process.env.ANTHROPIC_API_KEY);
+/** Uses whichever key is set. Gemini wins if both are. */
+const useGemini = () => Boolean(process.env.GEMINI_API_KEY);
+export const hasAi = () => useGemini() || Boolean(process.env.ANTHROPIC_API_KEY);
+export const modelName = () =>
+  useGemini() ? process.env.GEMINI_MODEL || "gemini-3.1-flash-lite" : process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 
 const SCHEMA = {
   type: "object",
@@ -42,25 +45,42 @@ Every number you write must come from a fact that the same claim cites. Round no
 If a profit is negative, call it a loss.
 Don't mention the neighborhood, schools, crime, the market or the seller. There is no data on them.`;
 
-export async function writeMemo(facts: Fact[]): Promise<Claim[]> {
-  const response = await fetch(`${process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com"}/v1/messages`, {
+async function post(url: string, headers: Record<string, string>, body: unknown) {
+  const response = await fetch(url, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": process.env.ANTHROPIC_API_KEY!,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 4000,
-      system: INSTRUCTIONS,
-      messages: [{ role: "user", content: JSON.stringify(facts.map(({ key, label, value, unit }) => ({ key, label, value: Math.round(value * 100) / 100, unit }))) }],
-      output_config: { format: { type: "json_schema", schema: SCHEMA } },
-    }),
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`AI request failed: ${response.status} ${(await response.text()).slice(0, 300)}`);
-  const data = (await response.json()) as { content: { type: string; text?: string }[] };
-  const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  return response.json();
+}
+
+async function askGemini(prompt: string): Promise<string> {
+  const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+  const data = await post(`${base}/v1beta/models/${modelName()}:generateContent`, { "x-goog-api-key": process.env.GEMINI_API_KEY! }, {
+    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { maxOutputTokens: 8000, responseMimeType: "application/json", responseJsonSchema: SCHEMA },
+  });
+  const parts: { text?: string; thought?: boolean }[] = data.candidates?.[0]?.content?.parts ?? [];
+  return parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+}
+
+async function askClaude(prompt: string): Promise<string> {
+  const base = process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com";
+  const data = await post(`${base}/v1/messages`, { "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" }, {
+    model: modelName(),
+    max_tokens: 4000,
+    system: INSTRUCTIONS,
+    messages: [{ role: "user", content: prompt }],
+    output_config: { format: { type: "json_schema", schema: SCHEMA } },
+  });
+  return (data.content as { type: string; text?: string }[]).filter((b) => b.type === "text").map((b) => b.text).join("");
+}
+
+export async function writeMemo(facts: Fact[]): Promise<Claim[]> {
+  const prompt = JSON.stringify(facts.map(({ key, label, value, unit }) => ({ key, label, value: Math.round(value * 100) / 100, unit })));
+  const text = await (useGemini() ? askGemini(prompt) : askClaude(prompt));
   return memoSchema.parse(JSON.parse(text)).claims;
 }

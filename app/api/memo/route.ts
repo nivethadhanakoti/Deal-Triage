@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { hasAi, MODEL, writeMemo } from "@/lib/ai";
+import { hasAi, modelName, writeMemo } from "@/lib/ai";
 import { handler } from "@/lib/api";
 import { allowAiRequest, getMemo, loadState, saveMemo } from "@/lib/db";
 import { applyOverrides } from "@/lib/engine";
@@ -19,7 +19,7 @@ export const POST = handler(z.object({ listingId: z.string() }), async ({ listin
   if (!hasAi()) return rules("Written from a template, because AI is switched off.");
 
   // Same facts, same memo. Changing any input or assumption changes the key.
-  const key = createHash("sha256").update(JSON.stringify([MODEL, facts])).digest("hex");
+  const key = createHash("sha256").update(JSON.stringify([modelName(), facts])).digest("hex");
   const saved = memoSchema.shape.claims.safeParse(await getMemo(key));
   if (saved.success) return { claims: saved.data, writtenBy: "ai" };
 
