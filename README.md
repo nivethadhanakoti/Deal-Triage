@@ -4,7 +4,7 @@ For Maya, a house investor with 10 minutes and about 40 new listings: it shows t
 
 **Live URL:** https://deal-triage-ten.vercel.app (no login needed)
 **Track:** 1, Investor Marketplace
-**Video walkthrough:** TODO: add video link
+**Video walkthrough:** https://youtu.be/owZHktSAGxc
 
 ## The problem
 
