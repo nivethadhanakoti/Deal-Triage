@@ -3,7 +3,9 @@
 For Maya, a house investor with 10 minutes and about 40 new listings: it shows the three houses to look at first, and why.
 
 **Live URL:** https://deal-triage-ten.vercel.app (no login needed)
+
 **Track:** 1, Investor Marketplace
+
 **Video walkthrough:** https://youtu.be/owZHktSAGxc
 
 ## The problem
@@ -110,7 +112,6 @@ npm test
 ## AI usage
 
 - [AI log](docs/AI_LOG.md)
-- Full AI history: TODO: add Claude share link
 
 ## Known limitations
 
